@@ -3,6 +3,7 @@ import { ExternalLink } from "@/components/external-link";
 import { BulkSelection, SelectAllBox, SelectBox } from "@/components/bulk-select";
 import { RemoveButton } from "@/components/remove-button";
 import { displayImageUrl } from "@/lib/images";
+import { kickioListingUrl } from "@/lib/kickio-links";
 import type { OpportunityRow } from "@/lib/data/opportunities";
 import { date, money, pct } from "@/lib/format";
 import { listingStatusLabel, refSellerLabel, soldInWorseCondition } from "@/lib/labels";
@@ -164,6 +165,13 @@ function ListingBadges({ o }: { o: OpportunityRow }) {
   return (
     <>
       {o.pre_live ? <PreLiveBadge /> : <span className="badge">{listingStatusLabel(o.listing_status, o.prep_status)}</span>}
+      <ExternalLink
+        href={kickioListingUrl(o.listing_id)}
+        className="badge relative z-10 font-semibold text-foreground hover:underline"
+        title="Open the listing on Kickio"
+      >
+        KiCKiO ↗
+      </ExternalLink>
       {o.source_url ? (
         <ExternalLink
           href={o.source_url}
