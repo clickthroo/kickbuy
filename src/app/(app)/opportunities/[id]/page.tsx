@@ -78,7 +78,7 @@ export default async function OpportunityPage({ params }: PageProps<"/opportunit
           <h2 className="font-medium">On Kickio</h2>
           <p>
             {listingStatusLabel(o.listing_status, o.prep_status)}
-            {o.source_name && <span className="text-muted"> · from {o.source_name}</span>}
+            {(o.seller ?? o.source_name) && <span className="text-muted"> · sold by {o.seller ?? o.source_name}</span>}
           </p>
           <div className="flex flex-col gap-2">
             <ExternalLink href={kickioListingUrl(o.listing_id)} className="btn btn-secondary justify-center text-center">
@@ -86,7 +86,7 @@ export default async function OpportunityPage({ params }: PageProps<"/opportunit
             </ExternalLink>
             {o.source_url && (
               <ExternalLink href={o.source_url} className="btn btn-secondary justify-center text-center">
-                Open source product page{o.source_name ? ` (${o.source_name})` : ""} ↗
+                Open source product page{(o.seller ?? o.source_name) ? ` (${o.seller ?? o.source_name})` : ""} ↗
               </ExternalLink>
             )}
             {o.pre_live && (

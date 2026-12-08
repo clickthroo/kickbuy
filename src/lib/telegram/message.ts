@@ -17,6 +17,7 @@ export type AlertForTelegram = {
   size: string | null;
   manufacturer: string | null;
   source_name: string | null;
+  seller: string | null;
   source_url: string | null;
   pre_live: boolean;
   image_url: string | null;
@@ -71,7 +72,7 @@ export function alertText(a: AlertForTelegram): string {
     a.kind === "price_drop"
       ? `🔻 <b>Price drop: now ${pct(a.discount_pct, 0)} below</b>`
       : `🟢 <b>New opportunity: ${pct(a.discount_pct, 0)} below</b>`;
-  const details = [a.condition, a.size, a.manufacturer, a.source_name?.trim()].filter(Boolean).join(" · ");
+  const details = [a.condition, a.size, a.manufacturer, (a.seller ?? a.source_name)?.trim()].filter(Boolean).join(" · ");
   const lines = [
     headline,
     `<b>${esc(a.title)}</b>`,

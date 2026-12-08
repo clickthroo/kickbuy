@@ -14,6 +14,7 @@ const alert = (o: Partial<AlertForTelegram> = {}): AlertForTelegram => ({
   size: "XL",
   manufacturer: "Adidas",
   source_name: "Cushtykits",
+  seller: null,
   source_url: "https://www.ebay.co.uk/itm/1",
   pre_live: true,
   image_url: null,

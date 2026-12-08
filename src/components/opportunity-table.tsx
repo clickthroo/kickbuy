@@ -170,10 +170,10 @@ function ListingBadges({ o }: { o: OpportunityRow }) {
           className="badge relative z-10 hover:text-foreground hover:underline"
           title="Open the source product page"
         >
-          {o.source_name ?? "Source"} ↗
+          {o.seller ?? o.source_name ?? "Source"} ↗
         </ExternalLink>
       ) : (
-        o.source_name && <span className="badge">{o.source_name}</span>
+        (o.seller ?? o.source_name) && <span className="badge">{o.seller ?? o.source_name}</span>
       )}
       <span className="badge">Listed {date(o.listed_at)}</span>
     </>

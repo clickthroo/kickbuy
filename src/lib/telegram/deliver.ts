@@ -33,7 +33,7 @@ export async function deliverTelegramAlerts(sql: postgres.Sql, now = new Date())
       select a.id as alert_id, a.kind, a.ask_pence, a.ref_price_pence, a.discount_pct,
              (select min(p.ask_pence) from kickbuy.alerts p
               where p.listing_id = a.listing_id and p.created_at < a.created_at)::int as previous_ask_pence,
-             o.id as opportunity_id, o.title, o.condition, o.size, o.manufacturer, o.source_name, o.source_url,
+             o.id as opportunity_id, o.title, o.condition, o.size, o.manufacturer, o.source_name, o.seller, o.source_url,
              o.pre_live, o.image_url, o.ask_currency, o.ref_sold_at, o.ref_source, o.ref_seller, o.ref_condition, o.saving_pence,
              o.confidence, o.needs_review, o.match_notes
       from kickbuy.alerts a

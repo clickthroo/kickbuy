@@ -1,7 +1,6 @@
 import "server-only";
 import type postgres from "postgres";
 import { app } from "../db";
-import { refSellerLabel } from "../labels";
 import { timed } from "../timed";
 import type { Confidence } from "../engine/match";
 import type { Filters } from "../filters";
@@ -27,6 +26,7 @@ export type OpportunityRow = {
   condition: string;
   image_url: string | null;
   source_name: string | null;
+  seller: string | null;
   source_url: string | null;
   listed_at: Date;
   ask_pence: number;
@@ -92,7 +92,7 @@ function whereFor(sql: postgres.Sql, f: Filters, opts: { preLiveOnly?: boolean }
     f.minDiscount !== null ? sql`discount_pct >= ${f.minDiscount}` : null,
     f.confidence ? sql`confidence = ${f.confidence}` : null,
     f.listedSince ? sql`listed_at >= ${f.listedSince}::date` : null,
-    f.refSource ? sql`coalesce(ref_seller, ref_source) = ${f.refSource}` : null,
+    f.seller ? sql`lower(seller) = lower(${f.seller})` : null,
   ].filter((c) => c !== null);
   return conds.reduce((acc, c) => sql`${acc} and ${c}`, sql`true`);
 }
@@ -190,20 +190,13 @@ export async function dashboardSummary() {
   };
 }
 
-// The sellers behind open opportunities' reference sales, for the filter:
-// a name where Kickio knows it, else the kind of source.
-export async function refSellers(): Promise<{ value: string; label: string; count: number }[]> {
-  const rows = await app()<{ ref_seller: string | null; ref_source: string; n: number }[]>`
-    select ref_seller, ref_source, count(*)::int as n from kickbuy.opportunities
-    where removed_at is null and status in ('new', 'watching')
-    group by 1, 2
+// Who is selling the open opportunities, one entry per seller, for the filter
+// ("themixer" and "TheMixer" are one; min() prefers the capitalised name).
+export async function sellers(): Promise<{ value: string; label: string; count: number }[]> {
+  return app()<{ value: string; label: string; count: number }[]>`
+    select min(seller) as value, min(seller) as label, count(*)::int as count from kickbuy.opportunities
+    where removed_at is null and status in ('new', 'watching') and seller is not null
+    group by lower(seller)
+    order by lower(min(seller))
   `;
-  const byValue = new Map<string, { value: string; label: string; count: number }>();
-  for (const r of rows) {
-    const value = r.ref_seller ?? r.ref_source;
-    const entry = byValue.get(value) ?? { value, label: refSellerLabel(r), count: 0 };
-    entry.count += r.n;
-    byValue.set(value, entry);
-  }
-  return [...byValue.values()].sort((a, b) => a.label.localeCompare(b.label, "en-GB", { sensitivity: "base" }));
 }

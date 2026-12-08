@@ -111,7 +111,7 @@ export async function sendTelegramTest(): Promise<TelegramResult> {
   if (!link?.chat_id) return { ok: false, message: "Connect Telegram first." };
   const [a] = await sql<AlertForTelegram[]>`
     select 'test' as alert_id, 'new' as kind, o.ask_pence, o.ref_price_pence, o.discount_pct, null::int as previous_ask_pence,
-           o.id as opportunity_id, o.title, o.condition, o.size, o.manufacturer, o.source_name, o.source_url,
+           o.id as opportunity_id, o.title, o.condition, o.size, o.manufacturer, o.source_name, o.seller, o.source_url,
            o.pre_live, o.image_url, o.ask_currency, o.ref_sold_at, o.ref_source, o.ref_seller, o.ref_condition, o.saving_pence,
            o.confidence, o.needs_review, o.match_notes
     from kickbuy.opportunities o

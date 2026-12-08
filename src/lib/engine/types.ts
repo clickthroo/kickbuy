@@ -36,6 +36,8 @@ export type InventoryRow = Identity & {
   description: string | null;
   // The shop's own title for a scraped item, when Kickio keeps it.
   source_title?: string | null;
+  // Who is selling it: the shop, eBay / Vinted account or Kickio seller.
+  seller_name?: string | null;
   created_at: Date;
   updated_at: Date;
 };

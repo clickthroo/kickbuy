@@ -308,6 +308,18 @@ describe.skipIf(!base)("scan (integration)", () => {
     const name = Object.fromEntries(rows.map((r) => [r.sale_id, r.seller_name]));
     expect(ids.map((id) => name[id])).toEqual(["Cult Kits", "TopBinz", "TheMixer", null]);
     await kickioOwner`delete from public.sales_history where id = any(${ids}::uuid[])`;
+
+    // The inventory view names who is selling the shirt the same way.
+    const listed = await kickioOwner`
+      insert into public.listings (title, status, price_cents, scrape_source_id, seller_id) values
+        ('Shirt', 'active', 5000, ${src.id}, gen_random_uuid()),
+        ('Shirt', 'active', 5000, null, ${SELLER})
+      returning id
+    `;
+    const inv = await db.kickio`select listing_id, seller_name from kickbuy.inventory where listing_id = any(${listed.map((r) => r.id)}::uuid[])`;
+    const invName = Object.fromEntries(inv.map((r) => [r.listing_id, r.seller_name]));
+    expect(listed.map((r) => invName[r.id])).toEqual(["TopBinz", "TheMixer"]);
+    await kickioOwner`delete from public.listings where id = any(${listed.map((r) => r.id)}::uuid[])`;
   });
   it("ignores a product link that contradicts the sale's own details", async () => {
     // Linked to the short-sleeved product, but the sale itself is long-sleeved.

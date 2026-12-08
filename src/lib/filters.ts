@@ -39,7 +39,7 @@ export type Filters = {
   minDiscount: number | null; // %
   confidence: "" | "high" | "medium" | "low";
   listedSince: string; // yyyy-mm-dd
-  refSource: string;
+  seller: string;
   sort: Sort;
   page: number;
 };
@@ -74,7 +74,7 @@ export function parseFilters(params: Params): Filters {
     minDiscount: num(one(params.disc)),
     confidence: pick(one(params.conf), ["", "high", "medium", "low"] as const, ""),
     listedSince: /^\d{4}-\d{2}-\d{2}$/.test(listedSince) ? listedSince : "",
-    refSource: one(params.src).slice(0, 40),
+    seller: one(params.seller).slice(0, 80),
     sort: pick(one(params.sort), Object.keys(SORTS) as Sort[], "discount"),
     page: Math.max(1, Math.floor(num(one(params.page)) ?? 1)),
   };
@@ -94,7 +94,7 @@ export function filtersToQuery(f: Filters, overrides: Partial<Filters> = {}): st
   if (v.minDiscount !== null) p.set("disc", String(v.minDiscount));
   if (v.confidence) p.set("conf", v.confidence);
   if (v.listedSince) p.set("since", v.listedSince);
-  if (v.refSource) p.set("src", v.refSource);
+  if (v.seller) p.set("seller", v.seller);
   if (v.sort !== "discount") p.set("sort", v.sort);
   if (v.page > 1) p.set("page", String(v.page));
   const s = p.toString();

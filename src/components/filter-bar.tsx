@@ -83,8 +83,8 @@ export function FilterBar({ f, sources }: { f: Filters; sources: { value: string
         <input name="since" type="date" defaultValue={f.listedSince} className="input mt-1" />
       </label>
       <label>
-        <span className="label">Sold by (reference sale)</span>
-        <select name="src" defaultValue={f.refSource} className="input mt-1">
+        <span className="label">Seller</span>
+        <select name="seller" defaultValue={f.seller} className="input mt-1">
           <option value="">Any seller</option>
           {sources.map((s) => (
             <option key={s.value} value={s.value}>

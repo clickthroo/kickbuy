@@ -14,7 +14,7 @@
 
 import type postgres from "postgres";
 import { evaluateListing, type Evaluation, SalesIndex } from "../engine/evaluate";
-import { norm } from "../engine/normalise";
+import { norm, normaliseSeller } from "../engine/normalise";
 import { trustedSales } from "../engine/sale-quality";
 import { notAFootballShirt, outsideSettings } from "../engine/scope";
 import type { FxLookup, InventoryRow, SaleRow } from "../engine/types";
@@ -70,8 +70,9 @@ const INVENTORY_COLUMNS = `listing_id, product_id, seller_id, title, status, pre
 // Training..."), once Kickio's inventory view provides it. Read only when the
 // column exists, so KickBuy works before and after Kickio adds it.
 async function inventoryColumns(sql: postgres.Sql): Promise<string> {
-  const has = await hasColumn(sql, "inventory", "source_title");
-  return has ? `${INVENTORY_COLUMNS}, source_title` : `${INVENTORY_COLUMNS}, null::text as source_title`;
+  const optional = ["source_title", "seller_name"];
+  const have = await Promise.all(optional.map((c) => hasColumn(sql, "inventory", c)));
+  return [INVENTORY_COLUMNS, ...optional.map((c, i) => (have[i] ? c : `null::text as ${c}`))].join(", ");
 }
 
 async function hasColumn(sql: postgres.Sql, view: string, column: string): Promise<boolean> {
@@ -523,6 +524,7 @@ async function record(
           team = excluded.team, season = excluded.season, shirt_type = excluded.shirt_type,
           manufacturer = excluded.manufacturer, player_name = excluded.player_name, size = excluded.size,
           condition = excluded.condition, image_url = excluded.image_url, source_name = excluded.source_name,
+          seller = excluded.seller,
           source_url = excluded.source_url,
           listed_at = excluded.listed_at, ask_pence = excluded.ask_pence, ask_currency = excluded.ask_currency,
           ref_sale_id = excluded.ref_sale_id, ref_price_pence = excluded.ref_price_pence,
@@ -613,6 +615,7 @@ function opportunityRow(
     condition: l.condition ?? "",
     image_url: l.image_url,
     source_name: l.source_name,
+    seller: normaliseSeller(l.seller_name ?? l.source_name),
     source_url: safeUrl(l.source_url),
     listed_at: l.created_at,
     ask_pence: e.askPence,
