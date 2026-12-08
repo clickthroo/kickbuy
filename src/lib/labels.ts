@@ -32,6 +32,12 @@ export function saleSourceLabel(source: string): string {
   return SALE_SOURCE_LABELS[source] ?? source;
 }
 
+// Who sold the reference sale by name, falling back to the kind of source
+// for sales Kickio can't attribute (or valued before it could).
+export function refSellerLabel(o: { ref_seller: string | null; ref_source: string }): string {
+  return o.ref_seller?.trim() || saleSourceLabel(o.ref_source);
+}
+
 export function listingStatusLabel(status: string, prepStatus: string | null): string {
   if (status === "pending") {
     if (prepStatus === "preparing") return "Approved, photos in prep";

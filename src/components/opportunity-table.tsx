@@ -5,7 +5,7 @@ import { RemoveButton } from "@/components/remove-button";
 import { displayImageUrl } from "@/lib/images";
 import type { OpportunityRow } from "@/lib/data/opportunities";
 import { date, money, pct } from "@/lib/format";
-import { listingStatusLabel, saleSourceLabel, soldInWorseCondition } from "@/lib/labels";
+import { listingStatusLabel, refSellerLabel, soldInWorseCondition } from "@/lib/labels";
 import { ConfidenceBadge, PreLiveBadge, StaleBadge, StatusBadge } from "./badges";
 
 // A table on wider screens; a list of cards on phones. People who can
@@ -60,7 +60,7 @@ export function OpportunityTable({
               </div>
             </dl>
             <p className="mt-2 text-xs text-muted">
-              Saving {money(o.saving_pence, o.ask_currency)} · sold {date(o.ref_sold_at)} on {saleSourceLabel(o.ref_source)}
+              Saving {money(o.saving_pence, o.ask_currency)} · sold {date(o.ref_sold_at)} by {refSellerLabel(o)}
               {soldInWorseCondition(o) && <> in worse condition ({soldInWorseCondition(o)})</>}
             </p>
             <div className="mt-2 flex flex-wrap gap-1">
@@ -118,7 +118,7 @@ export function OpportunityTable({
                 <td className="num">
                   {money(o.ref_price_pence, o.ask_currency)}
                   <div className="text-xs text-muted">
-                    {date(o.ref_sold_at)} · {saleSourceLabel(o.ref_source)}
+                    {date(o.ref_sold_at)} · {refSellerLabel(o)}
                   </div>
                   {soldInWorseCondition(o) && <div className="text-xs text-muted">in {soldInWorseCondition(o)} condition</div>}
                   {o.ref_stale && <StaleBadge />}

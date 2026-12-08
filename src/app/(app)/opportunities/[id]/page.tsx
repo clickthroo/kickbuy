@@ -6,7 +6,7 @@ import { hasRole, requireUser } from "@/lib/auth";
 import { getOpportunity } from "@/lib/data/opportunities";
 import { age, date, dateTime, money, pct } from "@/lib/format";
 import { kickioListingUrl, kickioReviewQueueUrl } from "@/lib/kickio-links";
-import { CONFIDENCE_LABELS, listingStatusLabel, saleSourceLabel, soldInWorseCondition } from "@/lib/labels";
+import { CONFIDENCE_LABELS, listingStatusLabel, refSellerLabel, saleSourceLabel, soldInWorseCondition } from "@/lib/labels";
 import { restoreOpportunity, setOpportunityStatus } from "../actions";
 import { RemoveButton } from "@/components/remove-button";
 
@@ -131,7 +131,8 @@ export default async function OpportunityPage({ params }: PageProps<"/opportunit
               />
             )}
             <Row k="Sold on" v={`${date(o.ref_sold_at)} (${age(o.ref_sold_at)})`} />
-            <Row k="Where" v={saleSourceLabel(o.ref_source)} />
+            <Row k="Sold by" v={refSellerLabel(o)} />
+            {o.ref_seller && <Row k="Where" v={saleSourceLabel(o.ref_source)} />}
             <Row k="Size" v={o.ref_size} />
             <Row
               k="Condition"
@@ -189,10 +190,10 @@ export default async function OpportunityPage({ params }: PageProps<"/opportunit
                 <td>
                   {s.url ? (
                     <ExternalLink href={s.url} className="underline">
-                      {saleSourceLabel(s.source)}
+                      {s.seller ?? saleSourceLabel(s.source)}
                     </ExternalLink>
                   ) : (
-                    saleSourceLabel(s.source)
+                    (s.seller ?? saleSourceLabel(s.source))
                   )}
                 </td>
                 <td>{s.size ?? "—"}</td>

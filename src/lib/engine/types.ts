@@ -47,6 +47,8 @@ export type SaleRow = Identity & {
   source: string;
   sale_url: string | null;
   created_at: Date; // when Kickio recorded the sale
+  // Who sold it: the shop, eBay / Vinted account or Kickio seller.
+  seller_name?: string | null;
 };
 
 // Resolves a team name or alias (lower-cased) to Kickio's team id.

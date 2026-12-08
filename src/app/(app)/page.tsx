@@ -3,7 +3,7 @@ import { RunScanButton } from "@/components/run-scan-button";
 import { FilterBar } from "@/components/filter-bar";
 import { OpportunityTable } from "@/components/opportunity-table";
 import { hasRole, requireUser } from "@/lib/auth";
-import { dashboardSummary, listOpportunities, PAGE_SIZE, refSources } from "@/lib/data/opportunities";
+import { dashboardSummary, listOpportunities, PAGE_SIZE, refSellers } from "@/lib/data/opportunities";
 import { filtersToQuery, parseFilters } from "@/lib/filters";
 import { ago, money } from "@/lib/format";
 import { timed } from "@/lib/timed";
@@ -17,7 +17,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       ? null
       : await timed("listOpportunities(pre-live)", listOpportunities({ ...f, page: 1 }, { preLiveOnly: true, limit: 10 }));
   const list = await timed("listOpportunities", listOpportunities(f));
-  const sources = await timed("refSources", refSources());
+  const sources = await timed("refSellers", refSellers());
   console.info("[dashboard] data loaded", { open: summary.openCount, rows: list.rows.length });
   const pages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
   const last = summary.lastRun;

@@ -70,13 +70,18 @@ const INVENTORY_COLUMNS = `listing_id, product_id, seller_id, title, status, pre
 // Training..."), once Kickio's inventory view provides it. Read only when the
 // column exists, so KickBuy works before and after Kickio adds it.
 async function inventoryColumns(sql: postgres.Sql): Promise<string> {
+  const has = await hasColumn(sql, "inventory", "source_title");
+  return has ? `${INVENTORY_COLUMNS}, source_title` : `${INVENTORY_COLUMNS}, null::text as source_title`;
+}
+
+async function hasColumn(sql: postgres.Sql, view: string, column: string): Promise<boolean> {
   const [{ has }] = await sql<{ has: boolean }[]>`
     select exists (
       select 1 from information_schema.columns
-      where table_schema = 'kickbuy' and table_name = 'inventory' and column_name = 'source_title'
+      where table_schema = 'kickbuy' and table_name = ${view} and column_name = ${column}
     ) as has
   `;
-  return has ? `${INVENTORY_COLUMNS}, source_title` : `${INVENTORY_COLUMNS}, null::text as source_title`;
+  return has;
 }
 
 export async function runScan(db: Databases, opts: ScanOptions): Promise<ScanResult> {
@@ -357,13 +362,15 @@ export function fxLookup(history: { currency: string; date: Date; rate: number }
 }
 
 async function loadSales(sql: postgres.Sql): Promise<SaleRow[]> {
+  // Who sold each item, when Kickio's sales view provides it.
+  const seller = (await hasColumn(sql, "sales", "seller_name")) ? sql`seller_name` : sql`null::text as seller_name`;
   const out: SaleRow[] = [];
   let after = "00000000-0000-0000-0000-000000000000";
   for (;;) {
     const page = await sql<SaleRow[]>`
       select sale_id, product_id, listing_id, sold_at, price_cents, currency, condition, size, source,
              source_url, sale_url, team, team_id, season, shirt_type, manufacturer, gender, issue,
-             special_edition, sleeves, signed, boxed_edition, player_name, shirt_number, created_at
+             special_edition, sleeves, signed, boxed_edition, player_name, shirt_number, created_at, ${seller}
       from kickbuy.sales
       where sale_id > ${after}
       order by sale_id
@@ -522,6 +529,7 @@ async function record(
           ref_original_pence = excluded.ref_original_pence, ref_currency = excluded.ref_currency,
           ref_fx_rate = excluded.ref_fx_rate, ref_sold_at = excluded.ref_sold_at, ref_source = excluded.ref_source,
           ref_url = excluded.ref_url, ref_size = excluded.ref_size, ref_condition = excluded.ref_condition,
+          ref_seller = excluded.ref_seller,
           ref_stale = excluded.ref_stale,
           discount_pct = excluded.discount_pct, saving_pence = excluded.saving_pence,
           confidence = excluded.confidence, needs_review = excluded.needs_review,
@@ -616,6 +624,7 @@ function opportunityRow(
     ref_fx_rate: r.fxRate,
     ref_sold_at: r.soldAt,
     ref_source: r.source,
+    ref_seller: r.seller,
     ref_url: r.url,
     ref_size: r.size,
     ref_condition: r.condition,
@@ -634,6 +643,7 @@ function opportunityRow(
       source: c.source,
       url: c.url,
       size: c.size,
+      seller: c.seller,
       condition: c.condition,
       confidence: c.confidence,
     })),

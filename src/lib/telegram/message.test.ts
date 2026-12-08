@@ -20,6 +20,7 @@ const alert = (o: Partial<AlertForTelegram> = {}): AlertForTelegram => ({
   ask_currency: "GBP",
   ref_sold_at: new Date("2026-09-12T10:00:00Z"),
   ref_source: "cfs",
+  ref_seller: null,
   ref_condition: "Very Good",
   saving_pence: 5201,
   confidence: "low",
@@ -46,6 +47,10 @@ describe("telegram alert message", () => {
     expect(text).toContain("Lowest sold £82 (12 Sept 2026, Classic Football Shirts)");
     expect(text).toContain("Saving <b>£52.01</b>");
     expect(text).toContain("⚠️ Needs a check: number missing on the listing; size M vs XL");
+  });
+
+  it("names the seller of the reference sale when Kickio knows it", () => {
+    expect(alertText(alert({ ref_source: "kickcrawl", ref_seller: "Cult Kits" }))).toContain("Lowest sold £82 (12 Sept 2026, Cult Kits)");
   });
 
   it("says when the reference sold in a worse condition", () => {

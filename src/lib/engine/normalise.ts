@@ -194,3 +194,21 @@ export function namesetFromUrl(url: string | null | undefined): { player: string
   }
   return null;
 }
+
+// Kickio names sellers inconsistently: a shop's web address, an import
+// prefix ("Shop import - footballshirtkingdom.com"), stray spaces ("Retro
+// shirts "). One name per seller, so the filter lists each shop once. Kickio's
+// own house account says nothing about who sold it, so it counts as unknown.
+const SELLER_NAMES: Record<string, string> = {
+  "thesoccerarchive.com": "The Soccer Archive",
+  "footballshirtkingdom.com": "Football Shirt Kingdom",
+  "retronufc.com": "Retro NUFC",
+};
+const NOT_A_SELLER = new Set(["authentication by kickio"]);
+
+export function normaliseSeller(value: string | null | undefined): string | null {
+  let s = value?.replace(/\s+/g, " ").trim() ?? "";
+  s = s.replace(/^(shop|vinted|ebay) import\s*-\s*/i, "").replace(/^www\./i, "");
+  if (!s || NOT_A_SELLER.has(s.toLowerCase())) return null;
+  return SELLER_NAMES[s.toLowerCase()] ?? s;
+}

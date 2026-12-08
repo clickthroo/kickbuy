@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { CONDITIONS } from "@/lib/engine/normalise";
 import { type Filters, hasFilters, LISTING_FILTERS, SORTS, STATUS_FILTERS } from "@/lib/filters";
-import { saleSourceLabel } from "@/lib/labels";
 
 // A plain GET form, so filters live in the URL and work without JavaScript.
-export function FilterBar({ f, sources }: { f: Filters; sources: string[] }) {
+export function FilterBar({ f, sources }: { f: Filters; sources: { value: string; label: string; count: number }[] }) {
   return (
     <details className="card" open={hasFilters(f)}>
       <summary className="cursor-pointer select-none px-4 py-3.5 text-sm font-medium sm:py-3">
@@ -84,12 +83,12 @@ export function FilterBar({ f, sources }: { f: Filters; sources: string[] }) {
         <input name="since" type="date" defaultValue={f.listedSince} className="input mt-1" />
       </label>
       <label>
-        <span className="label">Reference sale from</span>
+        <span className="label">Sold by (reference sale)</span>
         <select name="src" defaultValue={f.refSource} className="input mt-1">
-          <option value="">Any source</option>
+          <option value="">Any seller</option>
           {sources.map((s) => (
-            <option key={s} value={s}>
-              {saleSourceLabel(s)}
+            <option key={s.value} value={s.value}>
+              {s.label} ({s.count})
             </option>
           ))}
         </select>

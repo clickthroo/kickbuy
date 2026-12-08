@@ -1,6 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { app } from "../db";
+import { refSellerLabel } from "../labels";
 import { timed } from "../timed";
 import type { Confidence } from "../engine/match";
 import type { Filters } from "../filters";
@@ -37,6 +38,7 @@ export type OpportunityRow = {
   ref_fx_rate: string | null;
   ref_sold_at: Date;
   ref_source: string;
+  ref_seller: string | null;
   ref_url: string | null;
   ref_size: string | null;
   ref_condition: string | null;
@@ -55,6 +57,7 @@ export type OpportunityRow = {
     source: string;
     url: string | null;
     size: string | null;
+    seller?: string | null;
     condition?: string; // absent on opportunities valued before it was recorded
     confidence: Confidence;
   }[];
@@ -89,7 +92,7 @@ function whereFor(sql: postgres.Sql, f: Filters, opts: { preLiveOnly?: boolean }
     f.minDiscount !== null ? sql`discount_pct >= ${f.minDiscount}` : null,
     f.confidence ? sql`confidence = ${f.confidence}` : null,
     f.listedSince ? sql`listed_at >= ${f.listedSince}::date` : null,
-    f.refSource ? sql`ref_source = ${f.refSource}` : null,
+    f.refSource ? sql`coalesce(ref_seller, ref_source) = ${f.refSource}` : null,
   ].filter((c) => c !== null);
   return conds.reduce((acc, c) => sql`${acc} and ${c}`, sql`true`);
 }
@@ -187,9 +190,20 @@ export async function dashboardSummary() {
   };
 }
 
-export async function refSources(): Promise<string[]> {
-  const rows = await app()<{ ref_source: string }[]>`
-    select distinct ref_source from kickbuy.opportunities where removed_at is null order by ref_source
+// The sellers behind open opportunities' reference sales, for the filter:
+// a name where Kickio knows it, else the kind of source.
+export async function refSellers(): Promise<{ value: string; label: string; count: number }[]> {
+  const rows = await app()<{ ref_seller: string | null; ref_source: string; n: number }[]>`
+    select ref_seller, ref_source, count(*)::int as n from kickbuy.opportunities
+    where removed_at is null and status in ('new', 'watching')
+    group by 1, 2
   `;
-  return rows.map((r) => r.ref_source);
+  const byValue = new Map<string, { value: string; label: string; count: number }>();
+  for (const r of rows) {
+    const value = r.ref_seller ?? r.ref_source;
+    const entry = byValue.get(value) ?? { value, label: refSellerLabel(r), count: 0 };
+    entry.count += r.n;
+    byValue.set(value, entry);
+  }
+  return [...byValue.values()].sort((a, b) => a.label.localeCompare(b.label, "en-GB", { sensitivity: "base" }));
 }

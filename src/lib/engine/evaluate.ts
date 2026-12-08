@@ -8,7 +8,7 @@
 // less than a worse one sold for is still a deal. Median and recent sales are
 // shown for context only and never replace it. Money is in pence (integers).
 
-import type { Condition } from "./normalise";
+import { type Condition, normaliseSeller } from "./normalise";
 import { bucketKey, type Confidence, CONFIDENCE_RANK, isSelfSale, matchShirts, type Shirt, toShirt, unmatchableReasons } from "./match";
 import type { FxLookup, InventoryRow, SaleRow, Settings, TeamLookup } from "./types";
 
@@ -16,6 +16,7 @@ export type Comparable = {
   saleId: string;
   soldAt: Date;
   source: string;
+  seller: string | null; // the shop, eBay / Vinted account or Kickio seller
   url: string | null;
   size: string | null;
   condition: Condition;
@@ -178,6 +179,7 @@ export function evaluateListing(
       saleId: row.sale_id,
       soldAt: row.sold_at,
       source: row.source,
+      seller: normaliseSeller(row.seller_name),
       url: row.sale_url,
       size: row.size,
       condition: saleShirt.condition!,

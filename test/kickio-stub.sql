@@ -25,7 +25,7 @@ create table public.listings (
   category text not null default 'Football Shirts', team text, season text, shirt_type text, manufacturer text,
   gender text, issue text, special_edition text, sleeves text, signed text, boxed_edition text, player_name text,
   "number" text, description text, created_at timestamptz not null default '2026-10-01', updated_at timestamptz not null default '2026-10-01',
-  deleted_at timestamptz, removed_at timestamptz, removed_reason text
+  deleted_at timestamptz, removed_at timestamptz, removed_reason text, source_store text
 );
 create table public.sales_history (
   id uuid primary key default gen_random_uuid(), product_id uuid, listing_id uuid, sold_at timestamptz not null,
@@ -33,8 +33,13 @@ create table public.sales_history (
   created_at timestamptz not null default '2026-10-01', team text, season text, shirt_type text, manufacturer text,
   gender text, issue text, special_edition text, sleeves text, boxed_edition text, signed text, player_name text,
   "number" text, external_url text, source_url text, dismissed_at timestamptz, excluded_at timestamptz,
-  item_kind text, review_state text not null default 'approved', reviewed_at timestamptz
+  item_kind text, review_state text not null default 'approved', reviewed_at timestamptz, source_store text
 );
+create table public.profiles (id uuid primary key, username text, display_name text);
+-- Kickio's own record of sales inferred from a scraper's mass disappearance
+-- (it replaced the view's earlier inline check).
+create schema if not exists kickbuy;
+create table kickbuy.mass_vanished_sales (id uuid primary key);
 create table public.orders (
   id uuid primary key default gen_random_uuid(), listing_id uuid not null, status public.order_status not null,
   dispute_status public.order_dispute_status not null default 'none', deleted_at timestamptz,

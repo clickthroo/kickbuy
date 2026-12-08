@@ -279,8 +279,34 @@ describe.skipIf(!base)("scan (integration)", () => {
       `;
       ids.push(s.id);
     }
+    // Kickio records the failed sweep's "sales" in kickbuy.mass_vanished_sales.
+    await kickioOwner`insert into kickbuy.mass_vanished_sales (id) select unnest(${ids.slice(3)}::uuid[])`;
     const valid = await db.kickio`select sale_id from kickbuy.sales where sale_id = any(${ids}::uuid[])`;
     expect(valid.map((r) => r.sale_id).sort()).toEqual(ids.slice(0, 3).sort());
+    await kickioOwner`delete from public.sales_history where id = any(${ids}::uuid[])`;
+  });
+  it("names who sold each item: the crawled shop, the scraped shop or account, or the Kickio seller", async () => {
+    const [src] = await kickioOwner`insert into public.scrape_sources (name) values ('TopBinz') returning id`;
+    const SELLER = "00000000-0000-0000-0000-0000000000a1";
+    await kickioOwner`insert into public.profiles (id, username, display_name) values (${SELLER}, 'themixer', 'TheMixer')`;
+    const [scraped] = await kickioOwner`
+      insert into public.listings (title, status, price_cents, scrape_source_id) values ('Shirt', 'sold', 5000, ${src.id}) returning id
+    `;
+    const [own] = await kickioOwner`
+      insert into public.listings (title, status, price_cents, seller_id) values ('Shirt', 'sold', 5000, ${SELLER}) returning id
+    `;
+    const sales = await kickioOwner`
+      insert into public.sales_history (listing_id, sold_at, price_cents, source, source_store) values
+        (null, '2026-10-01', 5000, 'kickcrawl', 'Cult Kits'),
+        (${scraped.id}, '2026-10-01', 5000, 'ebay', null),
+        (${own.id}, '2026-10-01', 5000, 'kickio', null),
+        (null, '2026-10-01', 5000, 'manual', null)
+      returning id
+    `;
+    const ids = sales.map((r) => r.id);
+    const rows = await db.kickio`select sale_id, seller_name from kickbuy.sales where sale_id = any(${ids}::uuid[])`;
+    const name = Object.fromEntries(rows.map((r) => [r.sale_id, r.seller_name]));
+    expect(ids.map((id) => name[id])).toEqual(["Cult Kits", "TopBinz", "TheMixer", null]);
     await kickioOwner`delete from public.sales_history where id = any(${ids}::uuid[])`;
   });
   it("ignores a product link that contradicts the sale's own details", async () => {

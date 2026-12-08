@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonicalCondition, namesetFromUrl, normaliseManufacturer, normaliseNumber, normalisePlayer, normaliseSeason, normaliseSize, playerKey } from "./normalise";
+import { canonicalCondition, namesetFromUrl, normaliseSeller, normaliseManufacturer, normaliseNumber, normalisePlayer, normaliseSeason, normaliseSize, playerKey } from "./normalise";
 
 describe("canonicalCondition", () => {
   it("accepts Kickio grades in any case", () => {
@@ -92,5 +92,21 @@ describe("namesetFromUrl", () => {
     ]) {
       expect(namesetFromUrl(url), String(url)).toBeNull();
     }
+  });
+});
+
+describe("normaliseSeller", () => {
+  it("gives each seller one tidy name", () => {
+    expect(normaliseSeller("thesoccerarchive.com")).toBe("The Soccer Archive");
+    expect(normaliseSeller("Shop import - footballshirtkingdom.com")).toBe("Football Shirt Kingdom");
+    expect(normaliseSeller("footballshirtkingdom.com")).toBe("Football Shirt Kingdom");
+    expect(normaliseSeller("Retro shirts ")).toBe("Retro shirts");
+    expect(normaliseSeller("Vinted import - themixer")).toBe("themixer");
+    expect(normaliseSeller("Cult Kits")).toBe("Cult Kits");
+  });
+  it("treats Kickio's house account and blanks as unknown", () => {
+    expect(normaliseSeller("Authentication by Kickio")).toBeNull();
+    expect(normaliseSeller("  ")).toBeNull();
+    expect(normaliseSeller(null)).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 
 import { canonicalCondition } from "../engine/normalise";
 import { date, money, pct } from "../format";
-import { saleSourceLabel } from "../labels";
+import { refSellerLabel } from "../labels";
 
 export type AlertForTelegram = {
   alert_id: string;
@@ -23,6 +23,7 @@ export type AlertForTelegram = {
   ask_currency: string;
   ref_sold_at: Date;
   ref_source: string;
+  ref_seller: string | null;
   ref_condition: string | null;
   saving_pence: number;
   confidence: "high" | "medium" | "low";
@@ -79,7 +80,7 @@ export function alertText(a: AlertForTelegram): string {
     a.kind === "price_drop" && a.previous_ask_pence
       ? `<b>Ask ${money(a.ask_pence, ccy)}</b> (was ${money(a.previous_ask_pence, ccy)})`
       : `<b>Ask ${money(a.ask_pence, ccy)}</b>`,
-    `Lowest sold ${money(a.ref_price_pence, ccy)} (${date(a.ref_sold_at)}, ${esc(saleSourceLabel(a.ref_source))}` +
+    `Lowest sold ${money(a.ref_price_pence, ccy)} (${date(a.ref_sold_at)}, ${esc(refSellerLabel(a))}` +
       (soldWorse(a) ? `, in worse condition: ${esc(a.ref_condition ?? "")})` : ")"),
     `Saving <b>${money(a.saving_pence, ccy)}</b>`,
   ];
