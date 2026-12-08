@@ -509,6 +509,16 @@ async function record(
     }
   }
 
+  // One spelling per seller ("themixer" from a Vinted import and "TheMixer"
+  // from Kickio are one seller): the capitalised spelling, across this scan
+  // and what's already stored.
+  if (upserts.length) {
+    const stored = await sql<{ seller: string }[]>`select distinct seller from kickbuy.opportunities where seller is not null`;
+    const names = [...stored.map((r) => r.seller), ...upserts.map((u) => u.seller as string | null)];
+    const canonical = canonicalSellers(names);
+    for (const u of upserts) if (u.seller) u.seller = canonical.get(sellerKey(u.seller as string)) ?? u.seller;
+  }
+
   await sql.begin(async (tx) => {
     for (let i = 0; i < upserts.length; i += 500) {
       const batch = upserts.slice(i, i + 500);
@@ -660,6 +670,23 @@ function opportunityRow(
 }
 
 // Only http(s) links are stored, so nothing else can end up in an href.
+export function sellerKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+// For each seller, the spelling to use: the first in byte order, which puts
+// capitals first ("TheMixer" before "themixer").
+export function canonicalSellers(names: (string | null)[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const n of names) {
+    if (!n) continue;
+    const k = sellerKey(n);
+    const cur = out.get(k);
+    if (cur === undefined || n < cur) out.set(k, n);
+  }
+  return out;
+}
+
 function safeUrl(value: string | null): string | null {
   if (!value) return null;
   try {

@@ -92,7 +92,7 @@ function whereFor(sql: postgres.Sql, f: Filters, opts: { preLiveOnly?: boolean }
     f.minDiscount !== null ? sql`discount_pct >= ${f.minDiscount}` : null,
     f.confidence ? sql`confidence = ${f.confidence}` : null,
     f.listedSince ? sql`listed_at >= ${f.listedSince}::date` : null,
-    f.seller ? sql`lower(seller) = lower(${f.seller})` : null,
+    f.seller ? sql`${sellerKey(sql, sql`seller`)} = ${sellerKey(sql, f.seller)}` : null,
   ].filter((c) => c !== null);
   return conds.reduce((acc, c) => sql`${acc} and ${c}`, sql`true`);
 }
@@ -190,13 +190,24 @@ export async function dashboardSummary() {
   };
 }
 
-// Who is selling the open opportunities, one entry per seller, for the filter
-// ("themixer" and "TheMixer" are one; min() prefers the capitalised name).
+// Who is selling the open opportunities, one entry per seller, for the filter.
+// Names that differ only in capitals, spaces or punctuation are one seller
+// ("themixer" and "TheMixer", "Retro NUFC" and "RetroNUFC"); the capitalised
+// spelling is shown.
 export async function sellers(): Promise<{ value: string; label: string; count: number }[]> {
-  return app()<{ value: string; label: string; count: number }[]>`
-    select min(seller) as value, min(seller) as label, count(*)::int as count from kickbuy.opportunities
+  const sql = app();
+  return sql<{ value: string; label: string; count: number }[]>`
+    select (array_agg(seller order by seller collate "C"))[1] as value,
+           (array_agg(seller order by seller collate "C"))[1] as label,
+           count(*)::int as count
+    from kickbuy.opportunities
     where removed_at is null and status in ('new', 'watching') and seller is not null
-    group by lower(seller)
-    order by lower(min(seller))
+    group by ${sellerKey(sql, sql`seller`)}
+    order by 2
   `;
+}
+
+// The form of a seller's name that its spellings share.
+function sellerKey(sql: postgres.Sql, name: postgres.Fragment | string) {
+  return sql`lower(regexp_replace(${name}, '[^a-zA-Z0-9]', '', 'g'))`;
 }

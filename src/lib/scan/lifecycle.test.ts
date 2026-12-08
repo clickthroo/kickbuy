@@ -85,3 +85,13 @@ describe("goneReason", () => {
     expect(goneReason({ status: "active", category: "Football Shirts", deleted: true }).reason).toBe("Deleted from Kickio");
   });
 });
+
+describe("canonicalSellers", () => {
+  it("uses one capitalised spelling per seller", async () => {
+    const { canonicalSellers, sellerKey } = await import("./run");
+    const c = canonicalSellers(["themixer", "TheMixer", "Retro NUFC", "RetroNUFC", null, "Cult Kits"]);
+    expect(c.get(sellerKey("themixer"))).toBe("TheMixer");
+    expect(c.get(sellerKey("RetroNUFC"))).toBe("Retro NUFC");
+    expect(c.get(sellerKey("cult kits"))).toBe("Cult Kits");
+  });
+});
